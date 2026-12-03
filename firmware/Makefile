@@ -174,3 +174,15 @@ rx-latch-timing-native:
 ms-clock-native:
 	g++ -I. -std=c++11 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie ms_clock_test.cpp -o ms-clock-test
 	./ms-clock-test
+
+
+# POCSAG feasibility only. Neither target includes the RF transport.
+.PHONY: pocsag-native pocsag-avr-probe
+pocsag-native:
+	g++ -I. -std=c++11 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie pocsag_native_test.cpp SerialRB.cpp -o pocsag-native-test
+	./pocsag-native-test
+
+pocsag-avr-probe:
+	$(AVR_PREFIX)g++ -I. -mmcu=atmega328p -Os -std=gnu++11 -flto -ffunction-sections -fdata-sections -fno-exceptions -fno-rtti -Wl,--gc-sections pocsag_avr_probe.cpp SerialRB.cpp -o pocsag-avr-probe.elf
+	$(AVR_PREFIX)size -C --mcu=atmega328p pocsag-avr-probe.elf
+	$(AVR_PREFIX)nm -S --size-sort pocsag-avr-probe.elf
