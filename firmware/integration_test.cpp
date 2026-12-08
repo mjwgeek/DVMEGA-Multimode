@@ -20,7 +20,7 @@ static void test(){
  modemFeed(0xe0);modemFeed(255);modemFeed(0x90);for(int i=0;i<252;i++)modemFeed(0xe0);send(0);assert(output[3]==1);
  modemFeed(0xe0);modemFeed(100);modemFeed(1);modemResetParser();send(0);assert(output[3]==1);
  std::vector<uint8_t> cfg(23);cfg[1]=0x5f;cfg[6]=1;send(2,cfg);nak(2,6);cfg[0]=0x83;send(2,cfg);ack(2);assert(modemInvertRX()&&modemInvertTX());status(0);assert(output[13]==0);
- std::vector<uint8_t> f(9);uint32_t hz=433450300;for(int i=0;i<4;i++)f[1+i]=f[5+i]=hz>>(i*8);send(4,f);ack(4);assert(modemRxHz()==hz&&modemTxHz()==hz);f[5]^=1;send(4,f);nak(4,4);assert(modemTxHz()==hz);f[5]^=1;
+ std::vector<uint8_t> f(9);uint32_t hz=433450300;for(int i=0;i<4;i++)f[1+i]=f[5+i]=hz>>(i*8);send(4,f);ack(4);assert(modemRxHz()==hz&&modemTxHz()==hz);f[5]^=1;send(4,f);ack(4);assert(modemRxHz()==hz&&modemTxHz()==(hz^1));f[5]^=1;send(4,f);ack(4);assert(modemTxHz()==hz);
  status(0);assert(output[13]==9&&output[10]==3);send(3,{6});nak(3,4);send(0x50,{0});nak(0x50,2);send(0x40,{0});nak(0x40,4);status(0);
  const uint8_t modes[]={1,2,3,4,5,7},cmds[]={0x10,0x1a,0x20,0x31,0x40,0x45},sizes[]={41,34,121,217,49,49};
  for(int i=0;i<6;i++){auto before=modemBits();send(cmds[i],std::vector<uint8_t>(sizes[i]));assert(output.empty());status(modes[i]);send(3,{0});nak(3,5);send(4,f);nak(4,5);drain();assert(modemBits()>before);status(modes[i]);assert(output[5]==0);send(3,{0});ack(3);status(0);printf("mode %u host TX / busy switch / drain PASS\n",modes[i]);}

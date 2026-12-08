@@ -39,7 +39,7 @@ public:
 private:
   P25RX_STATE m_state;
   uint64_t    m_bitBuffer;
-  uint8_t     m_outBuffer[P25_LDU_FRAME_LENGTH_BYTES + 3U];
+  uint8_t     m_outBuffer[P25_LDU_FRAME_LENGTH_BYTES + 1U];
   uint8_t*    m_buffer;
   uint16_t    m_bufferPtr;
   uint16_t    m_endPtr;
@@ -49,7 +49,6 @@ private:
   void processNone(bool bit);
   void processHdr(bool bit);
   void processLdu(bool bit);
-  void writeRSSILdu(uint8_t* data);
   void setEndPtr();
 };
 

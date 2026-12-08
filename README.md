@@ -8,7 +8,7 @@ After a whole lot of reverse engineering, programming, optimizing, flashing and 
 
 And yes, that's still using the original ATmega328P and ADF7021. No hardware upgrades required.
 
-| Digital voice mode | Original HR3.26 | HR3.27-MM |
+| Mode | Original HR3.26 | HR3.28 |
 |---|:---:|:---:|
 | D-STAR | ✅ | ✅ |
 | DMR simplex | ✅ | ✅ |
@@ -16,6 +16,19 @@ And yes, that's still using the original ATmega328P and ADF7021. No hardware upg
 | P25 Phase 1 | ❌ | ✅ |
 | NXDN4800 | ❌ | ✅ |
 | M17 | ❌ | ✅ |
+| POCSAG paging (transmit only)¹ | ❌ | ✅ |
+| D-STAR over the DV-RPTR host protocol¹ | ✅ | ✅ |
+
+¹ Added after the six-mode release; see [Changes in this branch](#changes-in-this-branch).
+The six-mode release had no POCSAG and dropped stock's DV-RPTR protocol.
+
+> **The firmware identity has changed.** HR3.28 reports
+> `MMDVM_HS-HR3.28 <date> DV-Mega FW by WG5EEK GitID #<commit>` in the
+> MMDVM_HS form, instead of the release's
+> `MMDVM_HS DVMEGA HR3.27-MM MULTIMODE HOST`. Pi-Star OS / MCP and
+> MMDVMCal use this string to recognise the board for calibration; the
+> old one was refused. Tools that match the old string need updating.
+> See [Host compatibility](#host-compatibility).
 
 **I've successfully tested transmit and receive voice over the air in all six modes using the standard MMDVMHost release image on WPSD.** This is the normal host-controlled firmware, not the restricted diagnostic build.
 
@@ -37,7 +50,7 @@ I didn't want to make a special firmware that only works with WPSD. The idea was
 | [Pi-Star OS / MCP](https://www.pistar.uk/beta/) | Tested on the original UHF DVMEGA on December 3, 2026. All five available digital voice modes passed. |
 | WPSD | Tested on the original UHF DVMEGA, including live TX and RX voice in all six modes. Firmware now included in WPSD's built-in updater. |
 
-| Digital mode | Pi-Star Classic | Pi-Star OS / MCP | Tested WPSD build |
+| Mode | Pi-Star Classic | Pi-Star OS / MCP | Tested WPSD build |
 |---|---|---|---|
 | D-STAR | Expected | Tested | Tested |
 | DMR simplex | Expected | Tested | Tested |
@@ -45,16 +58,22 @@ I didn't want to make a special firmware that only works with WPSD. The idea was
 | P25 Phase 1 | Expected | Tested | Tested |
 | NXDN4800 | Expected | Tested | Tested |
 | M17 | Host support required | Not available in tested host build | Tested |
+| POCSAG (transmit only) | Expected | Tested: pages received on a pager | Not tested |
+| D-STAR over DV-RPTR | Not used | Not used | Not used |
+
+MMDVMHost always speaks the MMDVM protocol, so these hosts never use
+DV-RPTR. It is for host programs that speak stock's DV-RPTR protocol,
+such as BlueDV, and has not yet been tested with one.
 
 Classic Pi-Star still needs hardware testing. The MCP results, on the other hand, are from actual testing on my original DVMEGA, not just an assumption based on protocol compatibility. Different MMDVMHost versions may handle configuration packets, modem identification and mode capabilities differently. A dashboard may also restrict which modes it lets you select for a DVMEGA. M17 needs an M17-capable MMDVMHost build and an appropriate gateway for network use; the [Pi-Star OS package list](https://github.com/MW0MWZ/MMDVM_APK) does not list an M17 gateway. The modem firmware itself still includes M17. Since it already works on WPSD, I expect it would work with an M17-capable MCP host as well, but that has not been tested.
 
-The new firmware identifies itself in the MMDVMHost startup log as:
+This branch's firmware identifies itself in the MMDVMHost startup log in the MMDVM_HS style, `MMDVM_HS-HR<version> <commit date> DV-Mega FW by WG5EEK GitID #<commit>`, with the date and Git ID of the commit it was built from. For example:
 
 ```text
-MMDVM_HS DVMEGA HR3.27-MM MULTIMODE HOST
+MMDVM_HS-HR3.28 20261208 DV-Mega FW by WG5EEK GitID #59cbbae
 ```
 
-It does not start with the old `DVMEGA` prefix. Some MMDVMHost versions use that prefix to select a shorter legacy frequency command rather than the usual hotspot command. See the [upstream MMDVM-Host source](https://github.com/g4klx/MMDVM-Host/blob/master/Modem.cpp). The current host image has now been tested with both WPSD and Pi-Star OS / MCP.
+The stable six-mode release identifies as `MMDVM_HS DVMEGA HR3.27-MM MULTIMODE HOST`. MMDVMCal did not recognise that string and refused the board; the `MMDVM_HS-` prefix is what MMDVMCal and Pi-Star MCP recognise as an MMDVM_HS hotspot. A DV-RPTR host still gets stock's `DV-MEGA R3.26A`. It does not start with the old `DVMEGA` prefix: some MMDVMHost versions use that prefix to select a shorter legacy frequency command rather than the usual hotspot command. See the [upstream MMDVM-Host source](https://github.com/g4klx/MMDVM-Host/blob/master/Modem.cpp). The release image was tested with both WPSD and Pi-Star OS / MCP; this branch's image so far with Pi-Star OS / MCP.
 
 ### Trying Pi-Star OS / MCP with an existing DVMEGA
 
@@ -72,7 +91,7 @@ If you're trying this too, back up your hotspot configuration and shut down both
 | RXInvert | 0 |
 | RXOffset / TXOffset | +300 Hz on my board; adjust for your hardware |
 
-Check the MMDVMHost startup log for the HR3.27-MM identity and verify the modes individually. **Do not run Pi-Star MCP's modem firmware update during this compatibility test**, since that could replace the custom firmware. WPSD's integrated HR3.27-MM updater is a separate, supported installation option. Restore the original card's modem configuration before putting it back in its original hotspot.
+Check the MMDVMHost startup log for the firmware identity (`MMDVM_HS-HR3.28 …` for this branch, `MMDVM_HS DVMEGA HR3.27-MM MULTIMODE HOST` for the release) and verify the modes individually. **Do not run Pi-Star MCP's modem firmware update during this compatibility test**, since that could replace the custom firmware. WPSD's integrated HR3.27-MM updater is a separate, supported installation option. Restore the original card's modem configuration before putting it back in its original hotspot.
 
 The original GPIO autoreset bootloader is retained. The [flashing and recovery procedure](docs/recovery.md) uses the AVR Arduino/STK500 workflow that I verified on WPSD. Other distributions may package different reset wrappers or flashing tools.
 
@@ -151,9 +170,17 @@ This all started with a pretty simple question: could we backport the newer MMDV
 
 One thing I realized early on was that there was no reason to reserve a large buffer for every digital mode at once. It's a simplex hotspot, so it's only handling one voice mode at a time anyway. Why not reuse that memory?
 
-The build leaves out **POCSAG paging, analog FM, AX.25 packet radio and
-duplex operation**. Those features are outside the six-mode UHF simplex
-port. The installed stock HR3.26 image was preserved for recovery.
+The six-mode release leaves out **POCSAG paging, analog FM, AX.25 packet
+radio and duplex operation**. Those features are outside the six-mode UHF
+simplex port. This branch adds POCSAG transmit; analog FM, AX.25 and
+duplex are still left out. See [Changes in this branch](#changes-in-this-branch). The installed stock HR3.26 image was preserved for recovery.
+
+The DVMEGA cannot report **RSSI**. The ADF7021 gives its signal strength
+only through serial readback on its SREAD pin, and that pin is not
+connected to the ATmega328P: a probe that asked both radio chips for
+their fixed silicon-revision word got no answer on any input pin. The
+stock HR3.26 firmware never reads RSSI either, so the receivers send no
+RSSI bytes.
 
 The ATmega328P has 32 KiB of flash and 2 KiB of SRAM. To fit all six
 modes alongside the original bootloader, we made these changes:
@@ -176,12 +203,61 @@ modes alongside the original bootloader, we made these changes:
 - The AVR build uses **size optimization, link-time optimization and
   unused-section removal**. [Build rules](firmware/Makefile)
 
-Here's the part I really like: **the new six-mode firmware is 1,868 bytes smaller than the original three-mode firmware!**
+Here's the part I really like: **the six-mode release is 1,868 bytes smaller than the original three-mode firmware!**
 
-The resulting host HEX occupies **27,678 bytes of application flash**
+The release's host HEX occupies **27,678 bytes of application flash**
 and **1,791 bytes of static SRAM**. That leaves 257 bytes of SRAM before
 runtime stack use. The flash image fits 1,868 bytes below the verified
 HR3.26 application end. [Memory and validation details](docs/test-methods.md#standard-mmdvmhost-image)
+
+## Changes in this branch
+
+This branch, HR3.28, builds on the six-mode HR3.27-MM release. Its host
+image identifies itself MMDVM_HS-style with the commit it was built from
+(see [Host compatibility](#host-compatibility)).
+
+- **POCSAG paging, transmit only** (mode 6, as MMDVM_HS). Pages go out
+  on the POCSAG frequency from MMDVMHost, or on the TX frequency when the
+  host sends none, as 1200 bit/s 2FSK with 4.5 kHz deviation. The modem
+  then returns to the voice frequency. A paging frequency outside
+  420-450 MHz disables only POCSAG. [POCSAG transmitter](firmware/POCSAGTX.h)
+- **Separate RX and TX frequencies**, so MMDVMHost's `RXOffset` and
+  `TXOffset` work. The release refused any SET_FREQ with RX and TX
+  different, as stock does not.
+- **MMDVMCal's BER tests**, as Pi-Star MCP runs them: D-STAR, DMR, YSF,
+  P25 and NXDN. MMDVMCal's start-up states are accepted, and frequency
+  steps are accepted while a test stream is received. Its transmit
+  patterns and RSSI mode are not supported.
+- **Stock HR3.26 behaviour the release had left out:**
+  - the VHF chip's load-enable line (D12) and the other unused stock
+    outputs are driven low, so a dual-band board's VHF chip ignores UHF
+    register writes
+  - the status LED patterns, and the A0 (TX) and A1 (RX) status pins
+  - stock's lower DMR/YSF PA bias, here used for every 4FSK mode (DMR,
+    YSF, P25, NXDN, M17)
+  - the stock RF power command used by BlueDV
+  - SET_CONFIG from MMDVMHost versions before mid-2020
+  - the DV-RPTR host protocol, D-STAR only, as stock HR3.26 speaks it
+- **Low receive gain.** The ADF7021 receives with AGC off, its lowest
+  gain and the LNA in high-linearity mode (MMDVM_HS `AD7021_GAIN_LOW`),
+  as a hotspot's radio is close and strong. This improved BER across
+  every mode in MMDVMCal BER sweeps, against the stock automatic gain. A
+  weak or distant signal may suffer. [Receive gain](firmware/adf_rx_plan.h)
+- **No RSSI code.** The DVMEGA cannot read RSSI, so the unused hooks are
+  gone.
+
+The current host image is **29,922 bytes of flash** and **1,825 bytes of
+static SRAM**, leaving 223 bytes for the stack. It ends at `0x74E1`,
+376 bytes past the stock application range written and verified on the
+original board, and 798 bytes below `0x7800`, where a 2 KiB bootloader
+section would start.
+
+Testing so far, on a dual-band GPIO DVMEGA under Pi-Star OS / MCP using
+its UHF radio: MCP's auto calibration works; after it, with the low
+receive gain, NXDN and P25 are clean, at roughly 0.5-1.2% BER; POCSAG
+pages are received correctly on a pager. The native regression tests
+cover each change. The archived HEX files in `artifacts/` are the stable release's, not builds of this
+branch.
 
 ## What worked over the air
 
@@ -263,13 +339,14 @@ firmware name. The WPSD developers fixed this upstream, and I've confirmed
 that the dashboard now shows the correct modem name. Thanks to the WPSD
 team for taking care of this!
 
-The firmware identifies itself in the MMDVMHost startup log as
-`MMDVM_HS DVMEGA HR3.27-MM MULTIMODE HOST`.
+The six-mode release identifies itself in the MMDVMHost startup log as
+`MMDVM_HS DVMEGA HR3.27-MM MULTIMODE HOST`; this branch's builds identify
+as `MMDVM_HS-HR3.28 …` (see [Host compatibility](#host-compatibility)).
 [Post-flash observations](docs/test-methods.md#post-flash-wpsd-observations)
 
 ## Rebuild and verify
 
-For anyone who wants to experiment with the source or compile the firmware themselves, here's how to reproduce the release.
+For anyone who wants to experiment with the source or compile the firmware themselves, here's how to reproduce the release. The comparisons below hold at the release tag, `hr3.27-mm-six-mode`; this branch builds a different image.
 
 Use AVR-GCC 7.3.0 and its accompanying AVR binutils. With the Arduino AVR
 toolchain in `PATH`:

@@ -20,7 +20,7 @@ static inline bool rxPlanWord(uint8_t i,uint32_t w){
  case 5:return (w&15)==0&&(w>>27)==3;
  case 6:return (w&15)==2&&!(w&0x0007FF80UL);
  case 7:return w==0x0000000EUL;
- case 8:return w==0x000231E9UL;
+ case 8:return w==ADF_R9_GAIN;
  case 9:
 #ifdef YSF_LIVE_BENCH
   return w==0x3296472AUL||w==0x049E472AUL;

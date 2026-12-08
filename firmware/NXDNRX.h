@@ -38,14 +38,13 @@ public:
 private:
   NXDNRX_STATE m_state;
   uint64_t     m_bitBuffer;
-  uint8_t      m_outBuffer[NXDN_FRAME_LENGTH_BYTES + 3U];
+  uint8_t      m_outBuffer[NXDN_FRAME_LENGTH_BYTES + 1U];
   uint8_t*     m_buffer;
   uint16_t     m_bufferPtr;
   uint16_t     m_lostCount;
 
   void processNone(bool bit);
   void processData(bool bit);
-  void writeRSSIData(uint8_t* data);
 
 };
 

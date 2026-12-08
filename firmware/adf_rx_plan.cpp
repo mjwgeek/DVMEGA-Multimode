@@ -43,6 +43,10 @@ static const Profile profiles[] PROGMEM={
 #endif
  profile(0x2A4C80D3,394,6,47,22,false,false,false), // P25: apply TXInvert in the ISR
  profile(0x2A4CC113,295,7,26,13,false,false,false), // NXDN: apply TXInvert in the ISR
+ // POCSAG 1200 2FSK, TX only. MMDVM_HS 14.7456 MHz R3/R4 (DEMOD_CLK 7.3728 MHz,
+ // CDR 192: 1200 bit/s); 4.5 kHz deviation (HS 160, /4 at R=1). No R2 data
+ // inversion: TXInvert is applied in the ISR, as for DMR, P25 and NXDN.
+ {0x2A4F0093UL,0x80165A84UL,0x01400002UL,0x049E472AUL,0x000D},
  profile(0x2A4CC093,590,7,59,28,true,false,m17InvertTX), // M17
  profile(0x2A4C80D3,393,20,38,16,true,false,false) // YSF Narrow: apply TXInvert in the ISR
 };
@@ -53,8 +57,8 @@ static __attribute__((noinline)) bool planImpl(uint8_t mode,uint32_t hz,bool low
 #elif defined(P25_NXDN_M17_RX_DIAGNOSTIC)
  if(mode!=2&&mode!=4&&mode!=5&&mode!=7)return false;
 #endif
- if(hz<420000000UL||hz>450000000UL||!((mode>=1&&mode<=5)||mode==7))return false;
- uint8_t i=mode==7?5:mode==3&&lowYSF?6:mode-1;
+ if(hz<420000000UL||hz>450000000UL||mode<1||mode>7)return false;
+ uint8_t i=mode==3&&lowYSF?7:mode-1;
  Profile p;
 #ifdef __AVR__
  memcpy_P(&p,&profiles[i],sizeof p);
@@ -71,7 +75,7 @@ static __attribute__((noinline)) bool planImpl(uint8_t mode,uint32_t hz,bool low
 #endif
  WORD(1,p.r3);WORD(2,p.r4);WORD(3,stockIF?0x05070E06UL:0x05070E16UL);
  WORD(4,0x000024F5UL);WORD(5,r0);WORD(6,p.r2);WORD(7,0x0000000EUL);
- WORD(8,0x000231E9UL);WORD(9,p.r10);WORD(10,0x0000003BUL);WORD(11,0x0000010CUL);
+ WORD(8,ADF_R9_GAIN);WORD(9,p.r10);WORD(10,0x0000003BUL);WORD(11,0x0000010CUL);
  WORD(12,p.r13);WORD(13,0x000E000FUL);
 #undef WORD
  return true;

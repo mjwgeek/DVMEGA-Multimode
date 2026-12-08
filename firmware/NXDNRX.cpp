@@ -113,25 +113,11 @@ void CNXDNRX::processData(bool bit)
     } else {
       // Write data to host
       m_outBuffer[0U] = m_lostCount == (MAX_FSW_FRAMES - 1U) ? 0x01U : 0x00U;
-      writeRSSIData(m_outBuffer);
+      serial.writeNXDNData(m_outBuffer, NXDN_FRAME_LENGTH_BYTES + 1U);
 
       // Start the next frame
-      ::memset(m_outBuffer, 0x00U, NXDN_FRAME_LENGTH_BYTES + 3U);
+      ::memset(m_outBuffer, 0x00U, NXDN_FRAME_LENGTH_BYTES + 1U);
       m_bufferPtr = 0U;
     }
   }
-}
-
-void CNXDNRX::writeRSSIData(uint8_t* data)
-{
-#if defined(SEND_RSSI_DATA)
-  uint16_t rssi = io.readRSSI();
-
-  data[49U] = (rssi >> 8) & 0xFFU;
-  data[50U] = (rssi >> 0) & 0xFFU;
-
-  serial.writeNXDNData(data, NXDN_FRAME_LENGTH_BYTES + 3U);
-#else
-  serial.writeNXDNData(data, NXDN_FRAME_LENGTH_BYTES + 1U);
-#endif
 }

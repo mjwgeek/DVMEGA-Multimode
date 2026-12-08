@@ -139,9 +139,12 @@ physical-candidate physical-shadow:
 	$(AVR_PREFIX)g++ -I. -mmcu=atmega328p -DF_CPU=16000000UL -DTX_CLOCK_LAB -DHOST_WATCHDOG_TRANSPORT -DSTOCK_DMR_RF_PROFILE $(if $(filter physical-candidate,$@),-DPHYSICAL_GPIO_COMPILE,) -std=gnu++11 -Os -flto -ffunction-sections -fdata-sections -fno-exceptions -fno-rtti -Wall -Wextra $(TX_CLOCK_SOURCES) rf_tx_plan.cpp physical_candidate.cpp -Wl,--gc-sections,-Map=$@.map -o $@.elf
 	$(AVR_PREFIX)size -C --mcu=atmega328p $@.elf
 
+# Commit ID and date for the host image's description (zeros without git).
+GITVERSION ?= $(or $(shell git -c safe.directory='*' rev-parse --short=7 HEAD 2>/dev/null),0000000)
+GITDATE ?= $(or $(shell git -c safe.directory='*' log -1 --format=%cd --date=format:%Y%m%d 2>/dev/null),00000000)
 .PHONY: multimode-host
 multimode-host:
-	$(AVR_PREFIX)g++ -I. -mmcu=atmega328p -DF_CPU=16000000UL -DTX_CLOCK_LAB -DHOST_WATCHDOG_TRANSPORT -DSTOCK_DMR_RF_PROFILE -DPHYSICAL_GPIO_COMPILE -DMULTIMODE_HOST -std=gnu++11 -Os -flto -ffunction-sections -fdata-sections -fno-exceptions -fno-rtti -Wall -Wextra $(TX_CLOCK_SOURCES) rf_tx_plan.cpp physical_candidate.cpp -Wl,--gc-sections,-Map=$@.map -o $@.elf
+	$(AVR_PREFIX)g++ -I. -mmcu=atmega328p -DF_CPU=16000000UL -DGITVERSION='"$(GITVERSION)"' -DGITDATE='"$(GITDATE)"' -DTX_CLOCK_LAB -DHOST_WATCHDOG_TRANSPORT -DSTOCK_DMR_RF_PROFILE -DPHYSICAL_GPIO_COMPILE -DMULTIMODE_HOST -std=gnu++11 -Os -flto -ffunction-sections -fdata-sections -fno-exceptions -fno-rtti -Wall -Wextra $(TX_CLOCK_SOURCES) rf_tx_plan.cpp physical_candidate.cpp -Wl,--gc-sections,-Map=$@.map -o $@.elf
 	$(AVR_PREFIX)size -C --mcu=atmega328p $@.elf
 	$(AVR_PREFIX)objcopy -O ihex -R .eeprom $@.elf $@.hex
 
@@ -174,3 +177,16 @@ rx-latch-timing-native:
 ms-clock-native:
 	g++ -I. -std=c++11 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie ms_clock_test.cpp -o ms-clock-test
 	./ms-clock-test
+.PHONY: compat-native dvrptr-native pocsag-native cal-native
+compat-native:
+	g++ -I. -std=c++11 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie $(filter-out integration_test.cpp,$(INTEGRATION)) adf_rx_plan.cpp rf_tx_plan.cpp compat_test.cpp -o compat-test
+	./compat-test
+dvrptr-native:
+	g++ -I. -std=c++11 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie $(filter-out integration_test.cpp,$(INTEGRATION)) dvrptr_test.cpp -o dvrptr-test
+	./dvrptr-test
+pocsag-native:
+	g++ -I. -DTX_CLOCK_LAB -DSTOCK_DMR_RF_PROFILE -std=c++11 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie $(TX_CLOCK_SOURCES) rf_tx_plan.cpp pocsag_test.cpp -o pocsag-test
+	./pocsag-test
+cal-native:
+	g++ -I. -std=c++11 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie $(filter-out integration_test.cpp,$(INTEGRATION)) cal_test.cpp -o cal-test
+	./cal-test

@@ -192,63 +192,21 @@ void CM17RX::processData(bool bit)
 
       switch (m_state) {
         case M17RXS_LINK_SETUP:
-          writeRSSILinkSetup(m_outBuffer);
+          serial.writeM17LinkSetup(m_outBuffer, M17_FRAME_LENGTH_BYTES + 1U);
           break;
         case M17RXS_STREAM:
-          writeRSSIStream(m_outBuffer);
+          serial.writeM17Stream(m_outBuffer, M17_FRAME_LENGTH_BYTES + 1U);
           break;
         case M17RXS_PACKET:
-          writeRSSIPacket(m_outBuffer);
+          serial.writeM17Packet(m_outBuffer, M17_FRAME_LENGTH_BYTES + 1U);
           break;
         default:
           break;
       }
 
       // Start the next frame
-      ::memset(m_outBuffer, 0x00U, M17_FRAME_LENGTH_BYTES + 3U);
+      ::memset(m_outBuffer, 0x00U, M17_FRAME_LENGTH_BYTES + 1U);
       m_bufferPtr = 0U;
     }
   }
-}
-
-void CM17RX::writeRSSILinkSetup(uint8_t* data)
-{
-#if defined(SEND_RSSI_DATA)
-  uint16_t rssi = io.readRSSI();
-
-  data[49U] = (rssi >> 8) & 0xFFU;
-  data[50U] = (rssi >> 0) & 0xFFU;
-
-  serial.writeM17LinkSetup(data, M17_FRAME_LENGTH_BYTES + 3U);
-#else
-  serial.writeM17LinkSetup(data, M17_FRAME_LENGTH_BYTES + 1U);
-#endif
-}
-
-void CM17RX::writeRSSIStream(uint8_t* data)
-{
-#if defined(SEND_RSSI_DATA)
-  uint16_t rssi = io.readRSSI();
-
-  data[49U] = (rssi >> 8) & 0xFFU;
-  data[50U] = (rssi >> 0) & 0xFFU;
-
-  serial.writeM17Stream(data, M17_FRAME_LENGTH_BYTES + 3U);
-#else
-  serial.writeM17Stream(data, M17_FRAME_LENGTH_BYTES + 1U);
-#endif
-}
-
-void CM17RX::writeRSSIPacket(uint8_t* data)
-{
-#if defined(SEND_RSSI_DATA)
-  uint16_t rssi = io.readRSSI();
-
-  data[49U] = (rssi >> 8) & 0xFFU;
-  data[50U] = (rssi >> 0) & 0xFFU;
-
-  serial.writeM17Packet(data, M17_FRAME_LENGTH_BYTES + 3U);
-#else
-  serial.writeM17Packet(data, M17_FRAME_LENGTH_BYTES + 1U);
-#endif
 }

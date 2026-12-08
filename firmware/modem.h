@@ -35,6 +35,9 @@ uint8_t modemRFPower();
 // Valid status poll event and fail-closed reset to idle on host loss.
 void modemHostLost();
 
+// Host protocol latched by the first valid frame: 0 none yet, 1 MMDVM, 2 DV-RPTR.
+uint8_t modemProtocol();
+
 #ifdef RX_GPIO_EXPERIMENT
 constexpr uint8_t RX_DIAGNOSTICS_COMMAND = 0xD0;
 #endif

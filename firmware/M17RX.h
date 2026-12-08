@@ -40,16 +40,13 @@ public:
 private:
   M17RX_STATE m_state;
   uint16_t    m_bitBuffer;
-  uint8_t     m_outBuffer[M17_FRAME_LENGTH_BYTES + 3U];
+  uint8_t     m_outBuffer[M17_FRAME_LENGTH_BYTES + 1U];
   uint8_t*    m_buffer;
   uint16_t    m_bufferPtr;
   uint16_t    m_lostCount;
 
   void processNone(bool bit);
   void processData(bool bit);
-  void writeRSSILinkSetup(uint8_t* data);
-  void writeRSSIStream(uint8_t* data);
-  void writeRSSIPacket(uint8_t* data);
 };
 
 #endif

@@ -42,7 +42,7 @@ public:
 private:
   uint64_t    m_patternBuffer;
   uint8_t     m_buffer[DMO_BUFFER_LENGTH_BITS / 8U];  // 72 bytes
-  uint8_t     frame[DMR_FRAME_LENGTH_BYTES + 3U];
+  uint8_t     frame[DMR_FRAME_LENGTH_BYTES + 1U];
   uint16_t    m_dataPtr;
   uint16_t    m_syncPtr;
   uint16_t    m_startPtr;
@@ -56,7 +56,6 @@ private:
 
   void correlateSync();
   void bitsToBytes(uint16_t start, uint8_t count, uint8_t* buffer);
-  void writeRSSIData(uint8_t* frame);
 
 };
 

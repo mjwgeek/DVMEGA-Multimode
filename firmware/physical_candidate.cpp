@@ -194,12 +194,37 @@ static void startRX(){
   receiving=true;
  }
 }
+#ifdef PHYSICAL_GPIO_COMPILE
+// Stock HR3.26 pin setup (0x4078-0x414C): D4 (status LED), D6 (VHF TX data),
+// D12 (VHF ADF7021 SLE) and A0-A5 are outputs, driven low. D12 shares SDATA
+// and SCLK with the UHF chip, so it must not float on a dual-band board.
+static void boardPins(){
+ PORTD&=uint8_t(~(_BV(PD4)|_BV(PD6)));DDRD|=_BV(PD4)|_BV(PD6);
+ PORTB&=uint8_t(~_BV(PB4));DDRB|=_BV(PB4);
+ PORTC&=uint8_t(~0x3F);DDRC|=0x3F;
+}
+// Stock status outputs (0x3198, changelog 3.19): A0 high in TX, A1 high while
+// receiving, and the D4 LED: steady in TX, 0.5 s on/off while receiving, a
+// 25 ms flash every 100 ms with no host, otherwise a 50 ms flash each second.
+// Stock times the LED from the radio's bit clock; this uses the ms clock.
+static void statusLights(uint16_t ms){
+ bool tx=transportBusy(),rx=!tx&&modemDecoded();
+ if(tx)PORTC|=_BV(PC0);else PORTC&=uint8_t(~_BV(PC0));
+ if(rx)PORTC|=_BV(PC1);else PORTC&=uint8_t(~_BV(PC1));
+ uint8_t p=modemProtocol();uint16_t period=1000,on=50;
+ if(tx)on=period;else if(rx)on=500;else if(!p||(p==1&&!host.ready())){period=100;on=25;}
+ if(ms%period<on)PORTD|=_BV(PD4);else PORTD&=uint8_t(~_BV(PD4));
+}
+#else
+static void boardPins(){}
+static void statusLights(uint16_t){}
+#endif
 static void advanceRF(uint16_t now){if(seenGeneration!=modemRFGeneration())retune(now);if(settling&&uint16_t(now-settleSince)>=50){for(;planIndex<RX_PLAN_WORDS;planIndex++)if(!writeWord(plan[planIndex])){settling=false;return;}settling=false;
  if(uart.quarantined()||shutdownPending||!bus.beginRX(plan[5],plan[6],[](){return !uart.quarantined()&&!shutdownPending;}))return;
  startRX();}}
 int main(){
  // HR3.26 UHF: D3 clock, D8 receive data, D9 TX candidate output.
- EIMSK=0;rfInputs();CandidatePins::init();bus.shutdown();
+ EIMSK=0;rfInputs();boardPins();CandidatePins::init();bus.shutdown();
 
  EICRA=RF_CLOCK_CHANGE;EIFR=RF_CLOCK_FLAG;
  UCSR0A=_BV(U2X0);UBRR0H=0;UBRR0L=16;UCSR0C=_BV(UCSZ01)|_BV(UCSZ00);UCSR0B=_BV(RXEN0)|_BV(TXEN0)|_BV(RXCIE0);
@@ -207,6 +232,7 @@ int main(){
  TCCR1A=0;TCCR1B=_BV(CS11)|_BV(CS10);MillisecondClock elapsed(TCNT1);uint16_t packetLast=0;bool packetActive=false;sei();
  for(;;){uint16_t ms=elapsed.poll(TCNT1);
    hostNow=ms;if(host.tick(ms)){hostLost();packetActive=false;}
+   statusLights(ms);
 #ifdef MULTIMODE_BENCH
    if(benchPermitted&&!benchRFArmed&&
       (benchGeneration!=modemRFGeneration()||
@@ -265,11 +291,15 @@ int main(){
 #ifdef DMR_LIVE_BENCH
          if(power>32)power=32;
 #endif
-         if(adfTxHostR2(plan[6],modemTxLevel(),power,r2)){
+         // D-Star (GMSK) and POCSAG (2FSK) are two-level; the rest are 4FSK.
+         // 4FSK uses stock HR3.26's DMR/YSF PA bias (9 uA), the others its
+         // D-Star bias (11 uA).
+         uint8_t m=modemActiveMode();bool four=m!=1&&m!=6;
+         if(adfTxHostR2(plan[6],modemTxLevel(),power,r2,four)){
            // Shift with interrupts enabled. Publish both state machines atomically.
            // SET_FREQ already validated and calculated the transmit PLL word.
            bool prepared=bus.prepareTX(modemTxReg(),r2);
-           ATOMIC_BLOCK(ATOMIC_RESTORESTATE){bits.reset();rxWordStaged=false;fourFsk=modemActiveMode()!=1;if(prepared&&!uart.quarantined()&&bus.armTX()&&rfEdge.arm(txService.clock,fourFsk,rfClockLevel()))watchdog.arm(ms,edgeCount);else{failISR();}}
+           ATOMIC_BLOCK(ATOMIC_RESTORESTATE){bits.reset();rxWordStaged=false;fourFsk=four;if(prepared&&!uart.quarantined()&&bus.armTX()&&rfEdge.arm(txService.clock,fourFsk,rfClockLevel()))watchdog.arm(ms,edgeCount);else{failISR();}}
          }else{ATOMIC_BLOCK(ATOMIC_RESTORESTATE){failISR();}}
        }
        if(!rxWordStaged&&rfEdge.phase()==RfEdge::TX){
